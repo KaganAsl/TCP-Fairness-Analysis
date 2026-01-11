@@ -21,6 +21,7 @@ set(ANP_LIB_SOURCES
   src/log/log_writer.cc
   src/log/throughput_logger.cc
   src/log/link_utilization_logger.cc
+  src/log/cwnd_logger.cc
 )
 
 set(ANP_LIB_HEADERS
@@ -28,6 +29,7 @@ set(ANP_LIB_HEADERS
   src/log/periodic_logger.h
   src/log/throughput_logger.h
   src/log/link_utilization_logger.h
+  src/log/cwnd_logger.h
 )
 
 set(ANP_HAVE_INTERNAL_LIB FALSE)
@@ -57,3 +59,4 @@ endfunction()
 
 anp_add_sim(advanced-network-paper-01_simple_send_receive src/01_simple_send_receive.cc)
 anp_add_sim(advanced-network-paper-02_log_test src/02_log_test.cc)
+anp_add_sim(advanced-network-paper-03_cwnd_log_test src/03_cwnd_log_test.cc)
