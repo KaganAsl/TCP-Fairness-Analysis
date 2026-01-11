@@ -10,7 +10,7 @@ set(ANP_NS3_LIBS
   ${libinternet}
   ${libpoint-to-point}
   ${libapplications}
-  ${libipv4-global-routing-helper}
+  ${libtraffic-control}
 )
 
 # Keep contrib executables under build/ instead of /
@@ -61,3 +61,4 @@ anp_add_sim(advanced-network-paper-01_simple_send_receive src/01_simple_send_rec
 anp_add_sim(advanced-network-paper-02_log_test src/02_log_test.cc)
 anp_add_sim(advanced-network-paper-03_cwnd_log_test src/03_cwnd_log_test.cc)
 anp_add_sim(advanced-network-paper-04_multi_send_receive src/04_multi_send_receive.cc)
+anp_add_sim(advanced-network-paper-05_simple_send_receive_bdp_queue src/05_simple_send_receive_bdp_queue.cc)
