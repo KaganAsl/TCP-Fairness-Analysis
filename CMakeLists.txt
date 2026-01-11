@@ -18,17 +18,22 @@ string(REPLACE "${PROJECT_SOURCE_DIR}/" "" ANP_FOLDER "${CMAKE_CURRENT_SOURCE_DI
 
 
 set(ANP_LIB_SOURCES
-  
+  src/log/log_writer.cc
+  src/log/throughput_logger.cc
+  src/log/link_utilization_logger.cc
 )
 
 set(ANP_LIB_HEADERS
-  
+  src/log/log_writer.h
+  src/log/periodic_logger.h
+  src/log/throughput_logger.h
+  src/log/link_utilization_logger.h
 )
 
 set(ANP_HAVE_INTERNAL_LIB FALSE)
 if(ANP_LIB_SOURCES)
   build_lib(
-    LIBNAME advanced-network-paper
+    LIBNAME advanced_network_paper
     SOURCE_FILES ${ANP_LIB_SOURCES}
     HEADER_FILES ${ANP_LIB_HEADERS}
     LIBRARIES_TO_LINK ${ANP_NS3_LIBS}
@@ -38,7 +43,7 @@ endif()
 
 set(ANP_SIM_LIBS ${ANP_NS3_LIBS})
 if(ANP_HAVE_INTERNAL_LIB)
-  list(PREPEND ANP_SIM_LIBS ${libadvanced-network-paper})
+  list(PREPEND ANP_SIM_LIBS ${libadvanced_network_paper})
 endif()
 
 function(anp_add_sim EXECNAME SOURCE_FILE)
@@ -51,3 +56,4 @@ function(anp_add_sim EXECNAME SOURCE_FILE)
 endfunction()
 
 anp_add_sim(advanced-network-paper-01_simple_send_receive src/01_simple_send_receive.cc)
+anp_add_sim(advanced-network-paper-02_log_test src/02_log_test.cc)
