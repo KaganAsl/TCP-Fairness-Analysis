@@ -12,7 +12,7 @@
 using namespace ns3;
 using namespace anp;
 
-NS_LOG_COMPONENT_DEFINE("Step1SimpleSendReceive");
+NS_LOG_COMPONENT_DEFINE("02LogTest");
 
 int main(int argc, char* argv[]) {
     std::string accessRate = "5Mbps";
