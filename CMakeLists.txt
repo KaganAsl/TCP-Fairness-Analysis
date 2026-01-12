@@ -40,6 +40,12 @@ if(ANP_LIB_SOURCES)
     HEADER_FILES ${ANP_LIB_HEADERS}
     LIBRARIES_TO_LINK ${ANP_NS3_LIBS}
   )
+  if(TARGET libadvanced_network_paper)
+  target_include_directories(libadvanced_network_paper
+    PUBLIC
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+  )
+  endif()
   set(ANP_HAVE_INTERNAL_LIB TRUE)
 endif()
 
@@ -57,8 +63,9 @@ function(anp_add_sim EXECNAME SOURCE_FILE)
   )
 endfunction()
 
-anp_add_sim(advanced-network-paper-01_simple_send_receive src/01_simple_send_receive.cc)
-anp_add_sim(advanced-network-paper-02_log_test src/02_log_test.cc)
-anp_add_sim(advanced-network-paper-03_cwnd_log_test src/03_cwnd_log_test.cc)
-anp_add_sim(advanced-network-paper-04_multi_send_receive src/04_multi_send_receive.cc)
-anp_add_sim(advanced-network-paper-05_simple_send_receive_bdp_queue src/05_simple_send_receive_bdp_queue.cc)
+anp_add_sim(advanced-network-paper-01_simple_send_receive src/base/01_simple_send_receive.cc)
+anp_add_sim(advanced-network-paper-02_log_test src/base/02_log_test.cc)
+anp_add_sim(advanced-network-paper-03_cwnd_log_test src/base/03_cwnd_log_test.cc)
+anp_add_sim(advanced-network-paper-04_multi_send_receive src/base/04_multi_send_receive.cc)
+anp_add_sim(advanced-network-paper-05_simple_send_receive_bdp_queue src/base/05_simple_send_receive_bdp_queue.cc)
+anp_add_sim(advanced-network-paper-06_multi_cca src/base/06_multi_cca.cc)
