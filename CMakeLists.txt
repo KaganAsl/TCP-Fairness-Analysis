@@ -69,3 +69,5 @@ anp_add_sim(advanced-network-paper-03_cwnd_log_test src/base/03_cwnd_log_test.cc
 anp_add_sim(advanced-network-paper-04_multi_send_receive src/base/04_multi_send_receive.cc)
 anp_add_sim(advanced-network-paper-05_simple_send_receive_bdp_queue src/base/05_simple_send_receive_bdp_queue.cc)
 anp_add_sim(advanced-network-paper-06_multi_cca src/base/06_multi_cca.cc)
+
+anp_add_sim(advanced-network-paper-symmetric_rtt_simulation src/symmetric_rtt_simulation.cc)

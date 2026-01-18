@@ -11,20 +11,23 @@ namespace anp {
             return;
         }
 
-        m_writer->WriteHeader({"time_s", "flow", "cwnd_old_bytes", "cwnd_new_bytes"});
+        m_writer->WriteHeader({"time_s", "flow", "cwnd"});
         m_headerWritten = true;
     }
 
     void CwndLogger::OnCwndChange(uint32_t oldCwnd, uint32_t newCwnd) {
+        if (newCwnd == std::numeric_limits<uint32_t>::max()) {
+            return;
+        }
+        
         WriterHeaderOnce();
 
         const double t = ns3::Simulator::Now().GetSeconds();
 
-        std::ostringstream ts, oldb, newb;
+        std::ostringstream ts, newb;
         ts << std::fixed << std::setprecision(6) << t;
-        oldb << oldCwnd;
         newb << newCwnd;
-        m_writer->WriteRow({ts.str(), m_flowName, oldb.str(), newb.str()});
+        m_writer->WriteRow({ts.str(), m_flowName, newb.str()});
     }
 
     void CwndLogger::Attach() {
