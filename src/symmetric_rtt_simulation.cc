@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
     double simTime = 10.0;
     uint16_t basePort = 50000;
     uint32_t mtu = 1500;
-    uint32_t bdpFactor = 1;
+    double bdpFactor = 1.0;
 
     std::string accessRateStr = "10Mbps";
     std::string accessDelayStr = "1ms";
@@ -53,7 +53,7 @@ int main(int argc, char* argv[]) {
     cmd.AddValue("access-delay", "Access delay (ex: \"10ms\")", accessDelayStr);
     cmd.AddValue("core-rate", "Core link rate (ex: \"1Gbps\")", coreRateStr);
     cmd.AddValue("core-delay", "Core delay (ex: \"1s\")", coreDelayStr);
-    cmd.AddValue("queue-disc", "Queue discipline (FifoQueueDisc, PieQueueDisc)", queueDisc);
+    cmd.AddValue("queue-disc", "Queue discipline (FifoQueueDisc, PieQueueDisc, FqCoDelQueueDisc)", queueDisc);
     cmd.AddValue("file-name", "Result file name", csvFileName);
     cmd.Parse(argc, argv);
 
@@ -103,10 +103,14 @@ int main(int argc, char* argv[]) {
     Time coreDelay(coreDelayStr);
     Time rtt = 2 * (2 * accessDelay + coreDelay);
 
-    uint64_t bdpBytes = ComputeBdp(coreRate, rtt) * bdpFactor;
+    double bdpBytes = ComputeBdp(coreRate, rtt) * bdpFactor;
 
     TrafficControlHelper tch;
-    tch.SetRootQueueDisc("ns3::" + queueDisc, "MaxSize", QueueSizeValue(QueueSize(QueueSizeUnit::BYTES, bdpBytes)));
+    if (queueDisc.find("FqCoDel") != std::string::npos) {
+        tch.SetRootQueueDisc("ns3::" + queueDisc); 
+    } else {
+        tch.SetRootQueueDisc("ns3::" + queueDisc, "MaxSize", QueueSizeValue(QueueSize(QueueSizeUnit::BYTES, bdpBytes)));
+    }
     tch.Install(dev_r1_r2);
 
     for (uint32_t i = 0; i < totalFlows; i = i + flowPerCca) {
