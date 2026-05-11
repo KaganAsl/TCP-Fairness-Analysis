@@ -10,6 +10,8 @@
 #include "log/throughput_logger.h"
 #include "log/cwnd_logger.h"
 #include "log/rtt_logger.h"
+#include "log/retx_logger.h"
+#include "log/drop_logger.h"
 
 using namespace ns3;
 using namespace anp;
@@ -31,6 +33,7 @@ int main(int argc, char* argv[]) {
     uint16_t basePort = 50000;
     uint32_t mtu = 1500;
     double bdpFactor = 1.0;
+    bool enableEcn = true;
 
     std::string accessRateStr = "10Mbps";
     std::string accessDelayStr = "1ms";
@@ -40,7 +43,7 @@ int main(int argc, char* argv[]) {
     std::string queueDisc = "FifoQueueDisc";
 
     std::string csvFileName = "result";
-    std::string folderPath = "contrib/advanced_network_paper/result/symmetric/";
+    std::string folderPath = "contrib/advanced_network_paper/result/ecn/";
 
     std::string ccas[] = {"TcpBbr", "TcpNewReno", "TcpWestwood", "TcpVegas", "TcpCubic"};
     uint32_t flows = std::size(ccas);
@@ -55,8 +58,14 @@ int main(int argc, char* argv[]) {
     cmd.AddValue("core-rate", "Core link rate (ex: \"1Gbps\")", coreRateStr);
     cmd.AddValue("core-delay", "Core delay (ex: \"1s\")", coreDelayStr);
     cmd.AddValue("queue-disc", "Queue discipline (FifoQueueDisc, PieQueueDisc, FqCoDelQueueDisc)", queueDisc);
+    cmd.AddValue("ecn", "Enable ECN (true/false)", enableEcn);
     cmd.AddValue("file-name", "Result file name", csvFileName);
     cmd.Parse(argc, argv);
+
+    // Enable ECN on TCP sockets
+    if (enableEcn) {
+        Config::SetDefault("ns3::TcpSocketBase::UseEcn", StringValue("On"));
+    }
 
     uint32_t totalFlows = flows * flowPerCca;
 
@@ -108,11 +117,24 @@ int main(int argc, char* argv[]) {
 
     TrafficControlHelper tch;
     if (queueDisc.find("FqCoDel") != std::string::npos) {
-        tch.SetRootQueueDisc("ns3::" + queueDisc); 
+        if (enableEcn) {
+            tch.SetRootQueueDisc("ns3::" + queueDisc, "UseEcn", BooleanValue(true));
+        } else {
+            tch.SetRootQueueDisc("ns3::" + queueDisc);
+        }
+    } else if (queueDisc.find("Pie") != std::string::npos) {
+        if (enableEcn) {
+            tch.SetRootQueueDisc("ns3::" + queueDisc, "MaxSize", QueueSizeValue(QueueSize(QueueSizeUnit::BYTES, bdpBytes)), "UseEcn", BooleanValue(true));
+        } else {
+            tch.SetRootQueueDisc("ns3::" + queueDisc, "MaxSize", QueueSizeValue(QueueSize(QueueSizeUnit::BYTES, bdpBytes)));
+        }
     } else {
         tch.SetRootQueueDisc("ns3::" + queueDisc, "MaxSize", QueueSizeValue(QueueSize(QueueSizeUnit::BYTES, bdpBytes)));
+        if (enableEcn) {
+            std::cout << "Warning: " << queueDisc << " does not support ECN marking.\n";
+        }
     }
-    tch.Install(dev_r1_r2);
+    QueueDiscContainer qdiscs = tch.Install(dev_r1_r2);
 
     for (uint32_t i = 0; i < totalFlows; i = i + flowPerCca) {
         for (uint32_t j = 0; j < flowPerCca; ++j) {
@@ -231,8 +253,38 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    LogConfig cfgRetx;
+    cfgRetx.mode = OutputMode::FILE;
+    cfgRetx.filePath = folderPath + csvFileName + "_retx.csv";
+    cfgRetx.csv = true;
+    cfgRetx.flushEachLine = false;
+
+    auto writerRetx = std::make_shared<LogWriter>(cfgRetx);
+    std::vector<std::shared_ptr<anp::RetxLogger>> retxLoggers;
+    retxLoggers.reserve(totalFlows);
+    for (uint32_t i = 0; i < totalFlows; i = i + flowPerCca) {
+        for (uint32_t j = 0; j < flowPerCca; ++j) {
+            uint32_t senderId = senders.Get(i + j)->GetId();
+            std::ostringstream flowName;
+            flowName << ccas[i / flowPerCca] << "_" << i + j;
+            auto retxLogger = std::make_shared<anp::RetxLogger>(writerRetx, senderId, flowName.str(), true);
+            retxLogger->AttachAt(ns3::Seconds(1.01));
+            retxLoggers.push_back(retxLogger);
+        }
+    }
+
+    LogConfig cfgDrop;
+    cfgDrop.mode = OutputMode::FILE;
+    cfgDrop.filePath = folderPath + csvFileName + "_drop.csv";
+    cfgDrop.csv = true;
+    cfgDrop.flushEachLine = false;
+
+    auto writerDrop = std::make_shared<LogWriter>(cfgDrop);
+    auto dropLogger = std::make_shared<anp::DropLogger>(writerDrop, qdiscs.Get(0), "r1_to_r2");
+    dropLogger->Attach();
+
     // Simulation
-    std::cout << "Simulation is starting: " << "Simulation time=" << simTime << " Flow per cca=" << flowPerCca << " Mtu=" << mtu << " Bdp=" << bdpFactor << " Access-rate=" << accessRateStr << " Access-delay=" << accessDelayStr << " Core-rate=" << coreRateStr << " Core-delay=" << coreDelayStr << " Queue=" << queueDisc << ".\n";
+    std::cout << "Simulation is starting: " << "Simulation time=" << simTime << " Flow per cca=" << flowPerCca << " Mtu=" << mtu << " Bdp=" << bdpFactor << " Access-rate=" << accessRateStr << " Access-delay=" << accessDelayStr << " Core-rate=" << coreRateStr << " Core-delay=" << coreDelayStr << " Queue=" << queueDisc << " ECN=" << (enableEcn ? "on" : "off") << ".\n";
     Simulator::Stop(Seconds(simTime));
     Simulator::Run();
     Simulator::Destroy();

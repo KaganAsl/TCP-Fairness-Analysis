@@ -9,6 +9,9 @@
 #include "log/log_writer.h"
 #include "log/throughput_logger.h"
 #include "log/cwnd_logger.h"
+#include "log/rtt_logger.h"
+#include "log/retx_logger.h"
+#include "log/drop_logger.h"
 
 using namespace ns3;
 using namespace anp;
@@ -111,7 +114,7 @@ int main(int argc, char* argv[]) {
     } else {
         tch.SetRootQueueDisc("ns3::" + queueDisc, "MaxSize", QueueSizeValue(QueueSize(QueueSizeUnit::BYTES, bdpBytes)));
     }
-    tch.Install(dev_r1_r2);
+    QueueDiscContainer qdiscs = tch.Install(dev_r1_r2);
 
     for (uint32_t i = 0; i < totalFlows; i = i + flowPerCca) {
         for (uint32_t j = 0; j < flowPerCca; ++j) {
@@ -209,6 +212,56 @@ int main(int argc, char* argv[]) {
             cwndLoggers.push_back(cwndLogger);
         }
     }
+
+    LogConfig cfgRtt;
+    cfgRtt.mode = OutputMode::FILE;
+    cfgRtt.filePath = folderPath + csvFileName + "_rtt.csv";
+    cfgRtt.csv = true;
+    cfgRtt.flushEachLine = false;
+
+    auto writerRtt = std::make_shared<LogWriter>(cfgRtt);
+    std::vector<std::shared_ptr<anp::RttLogger>> rttLoggers;
+    rttLoggers.reserve(totalFlows);
+    for (uint32_t i = 0; i < totalFlows; i = i + flowPerCca) {
+        for (uint32_t j = 0; j < flowPerCca; ++j) {
+            uint32_t senderId = senders.Get(i + j)->GetId();
+            std::ostringstream flowName;
+            flowName << ccas[i / flowPerCca] << "_" << i + j;
+            auto rttLogger = std::make_shared<anp::RttLogger>(writerRtt, senderId, flowName.str(), true);
+            rttLogger->AttachAt(ns3::Seconds(1.01));
+            rttLoggers.push_back(rttLogger);
+        }
+    }
+
+    LogConfig cfgRetx;
+    cfgRetx.mode = OutputMode::FILE;
+    cfgRetx.filePath = folderPath + csvFileName + "_retx.csv";
+    cfgRetx.csv = true;
+    cfgRetx.flushEachLine = false;
+
+    auto writerRetx = std::make_shared<LogWriter>(cfgRetx);
+    std::vector<std::shared_ptr<anp::RetxLogger>> retxLoggers;
+    retxLoggers.reserve(totalFlows);
+    for (uint32_t i = 0; i < totalFlows; i = i + flowPerCca) {
+        for (uint32_t j = 0; j < flowPerCca; ++j) {
+            uint32_t senderId = senders.Get(i + j)->GetId();
+            std::ostringstream flowName;
+            flowName << ccas[i / flowPerCca] << "_" << i + j;
+            auto retxLogger = std::make_shared<anp::RetxLogger>(writerRetx, senderId, flowName.str(), true);
+            retxLogger->AttachAt(ns3::Seconds(1.01));
+            retxLoggers.push_back(retxLogger);
+        }
+    }
+
+    LogConfig cfgDrop;
+    cfgDrop.mode = OutputMode::FILE;
+    cfgDrop.filePath = folderPath + csvFileName + "_drop.csv";
+    cfgDrop.csv = true;
+    cfgDrop.flushEachLine = false;
+
+    auto writerDrop = std::make_shared<LogWriter>(cfgDrop);
+    auto dropLogger = std::make_shared<anp::DropLogger>(writerDrop, qdiscs.Get(0), "r1_to_r2");
+    dropLogger->Attach();
 
     // Simulation
     std::cout << "Simulation is starting: " << "Simulation time=" << simTime << " Flow per cca=" << flowPerCca << " Mtu=" << mtu << " Bdp=" << bdpFactor << " Access-rate=" << accessRateStr << " Access-delay=" << accessDelayStr << " Core-rate=" << coreRateStr << " Core-delay=" << coreDelayStr << " Queue=" << queueDisc << ".\n";

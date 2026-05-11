@@ -22,6 +22,9 @@ set(ANP_LIB_SOURCES
   src/log/throughput_logger.cc
   src/log/link_utilization_logger.cc
   src/log/cwnd_logger.cc
+  src/log/rtt_logger.cc
+  src/log/retx_logger.cc
+  src/log/drop_logger.cc
 )
 
 set(ANP_LIB_HEADERS
@@ -30,6 +33,9 @@ set(ANP_LIB_HEADERS
   src/log/throughput_logger.h
   src/log/link_utilization_logger.h
   src/log/cwnd_logger.h
+  src/log/rtt_logger.h
+  src/log/retx_logger.h
+  src/log/drop_logger.h
 )
 
 set(ANP_HAVE_INTERNAL_LIB FALSE)
@@ -71,3 +77,4 @@ anp_add_sim(advanced-network-paper-05_simple_send_receive_bdp_queue src/base/05_
 anp_add_sim(advanced-network-paper-06_multi_cca src/base/06_multi_cca.cc)
 
 anp_add_sim(advanced-network-paper-symmetric_rtt_simulation src/symmetric_rtt_simulation.cc)
+anp_add_sim(advanced-network-paper-symmetric_rtt_ecn_simulation src/symmetric_rtt_ecn_simulation.cc)
